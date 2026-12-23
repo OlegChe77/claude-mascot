@@ -1,6 +1,6 @@
 const { contextBridge, ipcRenderer } = require('electron');
 
-const IN = new Set(['notify', 'leave', 'sound', 'status', 'lang']);
+const IN = new Set(['notify', 'leave', 'sound', 'status', 'lang', 'winter']);
 
 contextBridge.exposeInMainWorld('api', {
   on: (ch, fn) => { if (IN.has(ch)) ipcRenderer.on(ch, (_e, ...a) => fn(...a)); },

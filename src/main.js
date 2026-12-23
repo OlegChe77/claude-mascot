@@ -13,7 +13,9 @@ let w32 = null;
 try { w32 = require('./win32'); } catch (e) { console.error('win32:', e); }
 
 const DONATE = 'https://dalink.to/olegche';
+const CONTACT = 'https://t.me/PravDoruB';
 const H = 190; // высота полосы над панелью задач при масштабе 100%
+const H_WINTER = 240; // зимой выше: шапка и место, откуда падает снег
 const SIZES = [1, 1.5, 2];
 const scale = () => SIZES.includes(cfg.scale) ? cfg.scale : 1.5;
 const lang = () => i18n.resolve(cfg.lang);
@@ -25,7 +27,7 @@ if (!app.requestSingleInstanceLock()) { app.quit(); return; }
 
 // ---------- настройки ----------
 const cfgFile = () => path.join(app.getPath('userData'), 'config.json');
-let cfg = { sound: true, scale: 1.5, hook: true, stopHook: false, toasts: true, autostart: false, firstRunDone: false, replaceBanner: true, bannerPrev: {}, lang: 'auto', autoUpdate: true };
+let cfg = { sound: true, scale: 1.5, hook: true, stopHook: false, toasts: true, autostart: false, firstRunDone: false, replaceBanner: true, bannerPrev: {}, lang: 'auto', autoUpdate: true, winter: true };
 // До 1.1 программа называлась «Маскот» и хранила настройки в %APPDATA%\Маскот — переносим (там и bannerPrev).
 function migrateCfg() {
   try {
@@ -51,9 +53,14 @@ let pending = null;           // ожидание ответа renderer на sta
 const isClaude = i => !!i && (i.exe === 'claude.exe' || /claude/i.test(i.title));
 
 // ---------- окно маскота ----------
+// Зимний вид — сам с 1 декабря по 31 января, если не выключен в трее. MASCOT_MONTH (0–11) — для тестов.
+function isWinter() {
+  const m = process.env.MASCOT_MONTH ? +process.env.MASCOT_MONTH : new Date().getMonth();
+  return cfg.winter && (m === 11 || m === 0);
+}
 function bounds() {
   const wa = screen.getPrimaryDisplay().workArea;
-  const h = Math.round(H * scale());
+  const h = Math.round((isWinter() ? H_WINTER : H) * scale());
   return { x: wa.x, y: wa.y + wa.height - h, width: wa.width, height: h };
 }
 
@@ -75,7 +82,7 @@ function createWindow() {
   win.setMenu(null);
   win.loadFile(path.join(__dirname, 'mascot.html'), { query: { lang: lang() } });
   // Масштаб всей страницы: анимация считает в CSS-пикселях, поэтому ничего в ней менять не нужно.
-  win.webContents.on('did-finish-load', () => { win.webContents.setZoomFactor(scale()); win.webContents.send('sound', cfg.sound); });
+  win.webContents.on('did-finish-load', () => { win.webContents.setZoomFactor(scale()); win.webContents.send('sound', cfg.sound); win.webContents.send('winter', isWinter()); });
   if (process.env.MASCOT_DEBUG) {
     win.webContents.on('console-message', e => console.log('[renderer]', e.message));
     win.webContents.on('preload-error', (_e, p, err) => console.log('[preload-error]', p, err));
@@ -101,6 +108,7 @@ function notify(force) {
   if (!force && (cycle || claudeActive)) return; // уже зовёт / пользователь и так в Claude
   cycle = true;
   showWindow();
+  win.webContents.send('winter', isWinter()); // сезон мог смениться, пока программа работала
   win.webContents.send('notify');
 }
 
@@ -179,6 +187,7 @@ function startServer() {
       else if (process.env.MASCOT_DEBUG && url === '/replace-banner') {              // для тестов: как пункт трея
         cfg.replaceBanner = /on=1/.test(req.url); saveCfg(); syncBanner(); buildMenu();
       }
+      else if (process.env.MASCOT_DEBUG && url === '/winter') { setWinter(/on=1/.test(req.url)); buildMenu(); }      // для тестов: как пункт трея
       else if (process.env.MASCOT_DEBUG && url === '/lang') setLang((/l=(\w+)/.exec(req.url) || [])[1] || 'auto'); // для тестов: пункт «Язык»
     });
   });
@@ -232,6 +241,12 @@ function setLang(l) {
   buildMenu();
 }
 
+function setWinter(on) {
+  cfg.winter = on; saveCfg();
+  win.setBounds(bounds());
+  win.webContents.send('winter', isWinter());
+}
+
 function updateItems() {
   if (!updater || !updater.supported()) return [];
   const T = t(), s = updater.get();
@@ -256,6 +271,7 @@ function buildMenu() {
     } })) },
     { label: T.language, submenu: [['auto', T.langAuto], ...i18n.LANGS].map(([v, name]) => ({ label: name, type: 'radio', checked: (cfg.lang || 'auto') === v, click: () => setLang(v) })) },
     { label: T.sound, type: 'checkbox', checked: cfg.sound, click: m => { cfg.sound = m.checked; saveCfg(); win.webContents.send('sound', cfg.sound); } },
+    { label: T.winter, type: 'checkbox', checked: cfg.winter, click: m => setWinter(m.checked) },
     { label: T.autostart, type: 'checkbox', checked: cfg.autostart, click: m => { cfg.autostart = m.checked; saveCfg(); setAutostart(cfg.autostart); } },
     { type: 'separator' },
     { label: T.replaceBanner, type: 'checkbox', checked: cfg.replaceBanner, click: m => { cfg.replaceBanner = m.checked; saveCfg(); syncBanner(); } },
@@ -273,6 +289,7 @@ function buildMenu() {
     { type: 'separator' },
     ...updateItems(),
     { label: T.donate, click: () => shell.openExternal(DONATE) },
+    { label: T.contact, icon: icons.contact, click: () => shell.openExternal(CONTACT) },
     { label: T.quit, click: () => app.quit() },
   ]));
 }
@@ -280,6 +297,7 @@ function buildMenu() {
 function createTray() {
   icons.normal = nativeImage.createFromPath(path.join(ASSETS, 'tray.ico'));
   icons.ping = nativeImage.createFromPath(path.join(ASSETS, 'tray-ping.ico'));
+  icons.contact = nativeImage.createFromPath(path.join(ASSETS, 'telegram.png'));
   tray = new Tray(icons.normal);
   tray.setToolTip(`${t().tooltip} (v${app.getVersion()})`);
   tray.on('click', () => tray.popUpContextMenu());

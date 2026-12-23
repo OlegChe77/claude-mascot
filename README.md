@@ -36,6 +36,8 @@ A little orange mascot for Windows that peeks out of the bottom-right corner of 
 2. **Gets angry.** Then it comes out completely for 20 seconds: turns red, stomps along the bottom of the screen, shakes its fists and grumbles.
 3. **Repeats** until you respond. Switch to Claude or click the mascot — it runs away at once (a click also brings up the Claude window).
 
+**Winter look.** From December 1 to January 31 the mascot wears a Santa hat, snow falls over it, and it leaves snowy footprints when it walks. Turn it off with **Winter look** in the tray menu.
+
 It lives in the tray, does not steal focus, and clicks pass through everything except the mascot itself. English and Russian: the language follows Windows and can be changed in the tray menu.
 
 |                       Peeks out                        |                        Gets grumpy                         |
@@ -65,7 +67,7 @@ Mascot checks GitHub Releases 15 seconds after start and then every 6 hours. You
 
 ## Tray menu
 
-Show test · Size · Language · Sound · Start with Windows · Replace Claude pop-ups with the mascot · React to Claude pop-ups · React to Claude Code (hook) · Also call after every reply (Stop) · Check for updates · Update automatically · Support the project · Quit
+Show test · Size · Language · Sound · Winter look · Start with Windows · Replace Claude pop-ups with the mascot · React to Claude pop-ups · React to Claude Code (hook) · Also call after every reply (Stop) · Check for updates · Update automatically · Support the project · Contacts · Quit
 
 ## Build from source
 

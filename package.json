@@ -1,7 +1,7 @@
 {
   "name": "mascot",
   "productName": "Mascot",
-  "version": "1.1.0",
+  "version": "1.2.0",
   "description": "A little orange mascot that peeks out of the screen corner when Claude is waiting for you",
   "author": "OlegChe77",
   "license": "MIT",
